@@ -207,9 +207,11 @@ def _validate_payload(
         and (not token_payload.staff_id or not token_payload.mfa_verified)
     ):
         raise authentication_error("Staff MFA is required")
-    if token_payload.identity_type == IdentityType.MEMBER:
-        if not token_payload.member_id:
-            raise authentication_error("Member identity binding is required")
+    if (
+        token_payload.identity_type == IdentityType.MEMBER
+        and not token_payload.member_id
+    ):
+        raise authentication_error("Member identity binding is required")
     return token_payload
 
 
