@@ -47,6 +47,7 @@ class Principal(BaseModel):
     issuer: str = Field(min_length=1)
     audience: str = Field(min_length=1)
     member_id: str | None = None
+    staff_role: StaffRole | None = None
     staff_id: str | None = None
     mfa_verified: bool = False
 

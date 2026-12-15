@@ -21,7 +21,7 @@ from pydantic import (
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from api.errors import authentication_error, unavailable_error
-from api.policy import IdentityType, Principal
+from api.policy import IdentityType, Principal, StaffRole
 
 CLIENT_SELECTED_ACCESS_FIELDS = frozenset(
     {
@@ -90,6 +90,7 @@ class TokenPayload(BaseModel):
     exp: int
     identity_type: IdentityType
     member_id: str | None = None
+    staff_role: StaffRole | None = None
     staff_id: str | None = None
     mfa_verified: bool = False
 
@@ -231,6 +232,7 @@ async def get_current_principal(
         issuer=token_payload.iss,
         audience=token_payload.aud,
         member_id=token_payload.member_id,
+        staff_role=token_payload.staff_role,
         staff_id=token_payload.staff_id,
         mfa_verified=token_payload.mfa_verified,
     )

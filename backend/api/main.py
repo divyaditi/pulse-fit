@@ -23,6 +23,7 @@ class PrincipalResponse(BaseModel):
 
     subject: str
     identity_type: str
+    role: str | None = None
 
 
 error_responses = {
@@ -69,9 +70,15 @@ async def current_principal(
 ) -> PrincipalResponse:
     """Return a safe subset of the authenticated principal."""
 
+    role = (
+        principal.staff_role.value
+        if principal.staff_role
+        else principal.identity_type.value
+    )
     return PrincipalResponse(
         subject=principal.subject,
         identity_type=principal.identity_type.value,
+        role=role,
     )
 
 
