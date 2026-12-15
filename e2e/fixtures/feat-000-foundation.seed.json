@@ -1,0 +1,660 @@
+{
+  "feature": "FEAT-000 Platform Foundation",
+  "run_id": "49f92a02576a4ac3a46f639e10204fcb",
+  "task_id": "TASK-005",
+  "clocks": {
+    "preview_started_at": "2027-01-18T09:00:00Z",
+    "command_started_at": "2027-01-18T09:05:00Z",
+    "broker_outage_started_at": "2027-01-18T09:06:00Z",
+    "broker_recovered_at": "2027-01-18T09:16:00Z",
+    "stale_delivery_received_at": "2027-01-18T09:25:00Z",
+    "zone_failover_started_at": "2027-01-19T02:00:00Z",
+    "regional_restore_started_at": "2027-01-20T03:00:00Z"
+  },
+  "branches": {
+    "branch_downtown": {
+      "id": "branch_downtown",
+      "name": "Downtown",
+      "region": "approved-region-1",
+      "availability_zones": [
+        "approved-region-1a",
+        "approved-region-1b",
+        "approved-region-1c"
+      ]
+    }
+  },
+  "principals": {
+    "staff_front_desk_downtown": {
+      "id": "staff_front_desk_downtown",
+      "subject": "staff|front-desk-downtown",
+      "identity_type": "staff",
+      "role": "front_desk",
+      "grants": [
+        "roster:read",
+        "checkin:write"
+      ],
+      "branch_ids": [
+        "branch_downtown"
+      ],
+      "mfa_verified": true,
+      "token_state": "valid"
+    },
+    "trainer_uptown": {
+      "id": "trainer_uptown",
+      "subject": "staff|trainer-uptown",
+      "identity_type": "staff",
+      "role": "trainer",
+      "grants": [
+        "roster:read"
+      ],
+      "branch_ids": [
+        "branch_uptown"
+      ],
+      "mfa_verified": true,
+      "token_state": "valid"
+    },
+    "member_standard": {
+      "id": "member_standard",
+      "subject": "member|standard-001",
+      "identity_type": "member",
+      "role": "member",
+      "grants": [
+        "member:self"
+      ],
+      "branch_ids": [
+        "branch_downtown"
+      ],
+      "member_binding": "member_001",
+      "token_state": "valid"
+    },
+    "operator_replay_authorized": {
+      "id": "operator_replay_authorized",
+      "subject": "staff|ops-replay",
+      "identity_type": "staff",
+      "role": "developer",
+      "grants": [
+        "diagnostics:read",
+        "event:replay"
+      ],
+      "branch_ids": [
+        "branch_downtown"
+      ],
+      "mfa_verified": true,
+      "token_state": "valid"
+    },
+    "operator_replay_unauthorized": {
+      "id": "operator_replay_unauthorized",
+      "subject": "staff|readonly",
+      "identity_type": "staff",
+      "role": "developer",
+      "grants": [
+        "diagnostics:read"
+      ],
+      "branch_ids": [
+        "branch_downtown"
+      ],
+      "mfa_verified": true,
+      "token_state": "valid"
+    }
+  },
+  "credentials": {
+    "missing": {
+      "id": "missing",
+      "kind": "none",
+      "token_state": "absent"
+    },
+    "invalid_signature": {
+      "id": "invalid_signature",
+      "kind": "bearer",
+      "token_state": "invalid_signature"
+    },
+    "expired_staff_claim": {
+      "id": "expired_staff_claim",
+      "kind": "bearer",
+      "subject": "staff|front-desk-downtown",
+      "token_state": "expired",
+      "expired_at": "2027-01-18T08:59:30Z",
+      "refresh_result_credential": "refreshed_staff_claim"
+    },
+    "refreshed_staff_claim": {
+      "id": "refreshed_staff_claim",
+      "kind": "bearer",
+      "subject": "staff|front-desk-downtown",
+      "token_state": "valid",
+      "issued_at": "2027-01-18T09:00:15Z",
+      "expires_at": "2027-01-18T10:00:15Z"
+    }
+  },
+  "api_cases": {
+    "health_ok": {
+      "id": "health_ok",
+      "method": "GET",
+      "path": "/api/health",
+      "request_headers": {},
+      "expected_status": 200,
+      "expected_body": {
+        "status": "ok"
+      },
+      "forbidden_response_fields": [
+        "dependencies",
+        "secrets",
+        "jobs",
+        "payments",
+        "members",
+        "operational_records"
+      ]
+    },
+    "roster_in_scope": {
+      "id": "roster_in_scope",
+      "method": "GET",
+      "path": "/v1/branches/branch_downtown/roster",
+      "principal": "staff_front_desk_downtown",
+      "expected_status": 200,
+      "expected_record_scope": {
+        "branch_id": "branch_downtown",
+        "record_ids": [
+          "roster_entry_001"
+        ]
+      }
+    },
+    "roster_missing_credential": {
+      "id": "roster_missing_credential",
+      "method": "GET",
+      "path": "/v1/branches/branch_downtown/roster",
+      "credential": "missing",
+      "expected_status": 401,
+      "expected_body": {
+        "error": "authentication_required"
+      },
+      "forbidden_response_fields": [
+        "members",
+        "payments",
+        "roster",
+        "operational_records"
+      ]
+    },
+    "roster_invalid_credential": {
+      "id": "roster_invalid_credential",
+      "method": "GET",
+      "path": "/v1/branches/branch_downtown/roster",
+      "credential": "invalid_signature",
+      "expected_status": 401,
+      "expected_body": {
+        "error": "authentication_failed"
+      },
+      "forbidden_response_fields": [
+        "members",
+        "payments",
+        "roster",
+        "operational_records"
+      ]
+    },
+    "roster_out_of_scope": {
+      "id": "roster_out_of_scope",
+      "method": "GET",
+      "path": "/v1/branches/branch_downtown/roster",
+      "principal": "trainer_uptown",
+      "expected_status": 403,
+      "expected_body": {
+        "error": "access_denied"
+      },
+      "forbidden_response_fields": [
+        "members",
+        "payments",
+        "roster",
+        "operational_records"
+      ]
+    },
+    "roster_missing_grant": {
+      "id": "roster_missing_grant",
+      "method": "GET",
+      "path": "/v1/branches/branch_downtown/roster",
+      "principal": "member_standard",
+      "expected_status": 403,
+      "expected_body": {
+        "error": "access_denied"
+      },
+      "forbidden_response_fields": [
+        "members",
+        "payments",
+        "roster",
+        "operational_records"
+      ]
+    },
+    "expired_then_recovered_claim": {
+      "id": "expired_then_recovered_claim",
+      "method": "GET",
+      "path": "/v1/branches/branch_downtown/roster",
+      "initial_credential": "expired_staff_claim",
+      "recovered_credential": "refreshed_staff_claim",
+      "principal": "staff_front_desk_downtown",
+      "initial_expected_status": 401,
+      "final_expected_status": 200,
+      "final_expected_record_scope": {
+        "branch_id": "branch_downtown",
+        "record_ids": [
+          "roster_entry_001"
+        ]
+      }
+    }
+  },
+  "roster_records": {
+    "roster_entry_001": {
+      "id": "roster_entry_001",
+      "branch_id": "branch_downtown",
+      "member_id": "member_001",
+      "class_occurrence_id": "class_occurrence_001",
+      "attendance_status": "unmarked"
+    }
+  },
+  "service_boundaries": {
+    "frontend_preview": {
+      "id": "frontend_preview",
+      "application_root": "frontend",
+      "start_command": "npm run dev",
+      "routes": [
+        "/portal",
+        "/desk",
+        "/member"
+      ],
+      "allowed_backend_boundary": "/api/health",
+      "forbidden_boundaries": [
+        "direct_database",
+        "worker_control",
+        "broker_control"
+      ]
+    },
+    "member_mobile": {
+      "id": "member_mobile",
+      "application_root": "frontend/member-mobile",
+      "start_command": "npm run start",
+      "allowed_backend_boundary": "FastAPI REST API",
+      "forbidden_boundaries": [
+        "direct_database",
+        "worker_control",
+        "broker_control"
+      ]
+    },
+    "backend_api": {
+      "id": "backend_api",
+      "application_root": "backend",
+      "start_command": "uvicorn api.main:app --host 0.0.0.0 --port 8000",
+      "health_endpoint": "/api/health"
+    },
+    "worker": {
+      "id": "worker",
+      "application_root": "backend",
+      "start_command": "python -m worker.main",
+      "allowed_boundaries": [
+        "PostgreSQL jobs",
+        "transactional outbox",
+        "durable broker"
+      ],
+      "forbidden_boundaries": [
+        "product_routes"
+      ]
+    }
+  },
+  "commands": {
+    "command_rolled_back": {
+      "id": "command_rolled_back",
+      "command_type": "membership_renewal",
+      "correlation_id": "corr_rolled_back_001",
+      "transaction_result": "rolled_back",
+      "branch_id": "branch_downtown",
+      "domain_record_visible": false,
+      "created_job_ids": [],
+      "created_event_ids": []
+    },
+    "command_committed": {
+      "id": "command_committed",
+      "command_type": "membership_renewal",
+      "correlation_id": "corr_committed_001",
+      "transaction_result": "committed",
+      "branch_id": "branch_downtown",
+      "domain_record_visible": true,
+      "created_job_ids": [
+        "job_reconcile_payment_001"
+      ],
+      "created_event_ids": [
+        "event_membership_renewed_001"
+      ]
+    }
+  },
+  "jobs": {
+    "job_reconcile_payment_001": {
+      "id": "job_reconcile_payment_001",
+      "job_type": "payment_reconciliation",
+      "source_command": "command_committed",
+      "branch_id": "branch_downtown",
+      "due_at": "2027-01-18T09:06:30Z",
+      "idempotency_key": "provider-payment-recon-001",
+      "broker_required": false,
+      "status_during_broker_outage": "completed"
+    }
+  },
+  "events": {
+    "event_membership_renewed_001": {
+      "id": "event_membership_renewed_001",
+      "event_type": "membership.renewed",
+      "source_command": "command_committed",
+      "aggregate_type": "membership",
+      "aggregate_id": "membership_001",
+      "aggregate_version": 3,
+      "occurred_at": "2027-01-18T09:05:30Z",
+      "status_during_broker_outage": "pending_publish",
+      "status_after_recovery": "published"
+    },
+    "event_projection_v5": {
+      "id": "event_projection_v5",
+      "event_type": "projection.branch_summary_updated",
+      "aggregate_type": "branch_summary",
+      "aggregate_id": "branch_downtown",
+      "aggregate_version": 5,
+      "occurred_at": "2027-01-18T09:20:00Z",
+      "state": {
+        "active_members": 128,
+        "version": 5
+      }
+    },
+    "event_projection_v4_stale": {
+      "id": "event_projection_v4_stale",
+      "event_type": "projection.branch_summary_updated",
+      "aggregate_type": "branch_summary",
+      "aggregate_id": "branch_downtown",
+      "aggregate_version": 4,
+      "occurred_at": "2027-01-18T09:15:00Z",
+      "state": {
+        "active_members": 127,
+        "version": 4
+      }
+    },
+    "event_failed_notification_001": {
+      "id": "event_failed_notification_001",
+      "event_type": "notification.delivery_requested",
+      "aggregate_type": "notification",
+      "aggregate_id": "notification_001",
+      "aggregate_version": 1,
+      "occurred_at": "2027-01-18T09:08:00Z",
+      "retry_count": 5,
+      "max_retries": 5,
+      "status": "exhausted",
+      "replay_visibility": "authorized_only"
+    }
+  },
+  "broker_faults": {
+    "broker_unavailable": {
+      "id": "broker_unavailable",
+      "provider": "synthetic-durable-broker",
+      "fault_type": "publish_timeout",
+      "starts_at": "2027-01-18T09:06:00Z",
+      "ends_at": "2027-01-18T09:16:00Z",
+      "affected_event_ids": [
+        "event_membership_renewed_001"
+      ]
+    }
+  },
+  "broker_evidence": {
+    "relay_recovery_publish": {
+      "id": "relay_recovery_publish",
+      "broker_fault": "broker_unavailable",
+      "published_event_id": "event_membership_renewed_001",
+      "durable_confirmation": "broker-confirmation-001",
+      "published_at": "2027-01-18T09:16:30Z"
+    }
+  },
+  "subscriber_effects": {
+    "subscriber_membership_projection": {
+      "id": "subscriber_membership_projection",
+      "subscriber": "membership_projection",
+      "event_id": "event_membership_renewed_001",
+      "local_effect_id": "projection_effect_001",
+      "first_applied_at": "2027-01-18T09:16:40Z",
+      "duplicate_delivery_at": "2027-01-18T09:17:15Z",
+      "effect_count_after_duplicate": 1,
+      "acknowledged_duplicate": true
+    },
+    "subscriber_stale_projection": {
+      "id": "subscriber_stale_projection",
+      "subscriber": "branch_summary_projection",
+      "current_event_id": "event_projection_v5",
+      "stale_event_id": "event_projection_v4_stale",
+      "current_projection_version": 5,
+      "delivery_projection_version": 4,
+      "acknowledged": true,
+      "applied": false,
+      "ignored_reason": "stale_version"
+    }
+  },
+  "replay_evidence": {
+    "authorized_replay": {
+      "id": "authorized_replay",
+      "event_id": "event_failed_notification_001",
+      "authorized_principal": "operator_replay_authorized",
+      "unauthorized_principal": "operator_replay_unauthorized",
+      "replay_event_id": "event_failed_notification_001",
+      "creates_replacement_event": false,
+      "visible_after_exhaustion": true
+    }
+  },
+  "release_evidence": {
+    "release_gate_foundation": {
+      "id": "release_gate_foundation",
+      "environment": "staging",
+      "frontend_preview": {
+        "build": "passed",
+        "lint": "passed",
+        "type_check": "passed",
+        "tests": "passed",
+        "sbom": "frontend-preview-sbom.json"
+      },
+      "member_mobile": {
+        "build_or_start": "passed",
+        "lint": "passed",
+        "type_check": "passed",
+        "tests": "passed",
+        "sbom": "member-mobile-sbom.json"
+      },
+      "backend_api": {
+        "build_or_start": "passed",
+        "lint": "passed",
+        "type_check": "passed",
+        "tests": "passed",
+        "line_coverage_percent": 84.2,
+        "sbom": "backend-api-sbom.json"
+      },
+      "worker": {
+        "build_or_start": "passed",
+        "lint": "passed",
+        "type_check": "passed",
+        "tests": "passed",
+        "sbom": "worker-sbom.json"
+      },
+      "security_findings": {
+        "unresolved_high": 0,
+        "unresolved_critical": 0
+      }
+    }
+  },
+  "staging_failover": {
+    "zone_loss": {
+      "id": "zone_loss",
+      "environment": "staging",
+      "region": "approved-region-1",
+      "removed_zone": "approved-region-1b",
+      "backup_restore_used": false,
+      "api_health": "accepted",
+      "worker_job_claiming": "accepted",
+      "postgresql": "accepted",
+      "durable_broker": "accepted",
+      "job_backlog_peak": 3,
+      "outbox_backlog_peak": 2,
+      "service_acceptance_time": "2027-01-19T02:08:00Z"
+    },
+    "regional_restore": {
+      "id": "regional_restore",
+      "environment": "staging",
+      "backup_id": "staging-backup-2027-01-20T02-00-00Z",
+      "restore_target": "approved-region-restore-1",
+      "side_effects_paused": true,
+      "external_effects": {
+        "payments": [
+          "payment-provider-effect-001"
+        ],
+        "notifications": [
+          "notification-provider-effect-001"
+        ],
+        "broker_events": [
+          "event_membership_renewed_001"
+        ],
+        "identity": [
+          "staff|front-desk-downtown"
+        ]
+      },
+      "replay_original_ids": [
+        "provider-payment-recon-001",
+        "event_membership_renewed_001",
+        "projection_effect_001"
+      ],
+      "reconciled_external_effects": true,
+      "rto_minutes": 42,
+      "rpo_minutes": 5,
+      "follow_up_owners": [
+        "api-owner",
+        "worker-owner",
+        "database-owner",
+        "broker-owner"
+      ]
+    }
+  },
+  "scenarios": {
+    "FAC-001": {
+      "service_boundaries": [
+        "frontend_preview",
+        "member_mobile",
+        "backend_api",
+        "worker"
+      ],
+      "api_cases": [
+        "health_ok"
+      ],
+      "release_evidence": [
+        "release_gate_foundation"
+      ],
+      "clocks": [
+        "preview_started_at"
+      ]
+    },
+    "FAC-002": {
+      "principals": [
+        "staff_front_desk_downtown",
+        "trainer_uptown",
+        "member_standard"
+      ],
+      "credentials": [
+        "missing",
+        "invalid_signature"
+      ],
+      "branches": [
+        "branch_downtown"
+      ],
+      "api_cases": [
+        "roster_in_scope",
+        "roster_missing_credential",
+        "roster_invalid_credential",
+        "roster_out_of_scope",
+        "roster_missing_grant"
+      ],
+      "roster_records": [
+        "roster_entry_001"
+      ]
+    },
+    "FAC-003": {
+      "commands": [
+        "command_rolled_back",
+        "command_committed"
+      ],
+      "jobs": [
+        "job_reconcile_payment_001"
+      ],
+      "events": [
+        "event_membership_renewed_001"
+      ],
+      "broker_faults": [
+        "broker_unavailable"
+      ],
+      "broker_evidence": [
+        "relay_recovery_publish"
+      ],
+      "subscriber_effects": [
+        "subscriber_membership_projection"
+      ],
+      "clocks": [
+        "command_started_at",
+        "broker_outage_started_at",
+        "broker_recovered_at"
+      ]
+    },
+    "FAC-004": {
+      "principals": [
+        "staff_front_desk_downtown",
+        "operator_replay_authorized",
+        "operator_replay_unauthorized"
+      ],
+      "credentials": [
+        "expired_staff_claim",
+        "refreshed_staff_claim"
+      ],
+      "api_cases": [
+        "expired_then_recovered_claim"
+      ],
+      "events": [
+        "event_projection_v5",
+        "event_projection_v4_stale",
+        "event_failed_notification_001"
+      ],
+      "subscriber_effects": [
+        "subscriber_stale_projection"
+      ],
+      "replay_evidence": [
+        "authorized_replay"
+      ],
+      "clocks": [
+        "stale_delivery_received_at"
+      ]
+    },
+    "FAC-005": {
+      "release_evidence": [
+        "release_gate_foundation"
+      ],
+      "service_boundaries": [
+        "frontend_preview",
+        "member_mobile",
+        "backend_api",
+        "worker"
+      ]
+    },
+    "FAC-006": {
+      "branches": [
+        "branch_downtown"
+      ],
+      "staging_failover": [
+        "zone_loss",
+        "regional_restore"
+      ],
+      "events": [
+        "event_membership_renewed_001"
+      ],
+      "jobs": [
+        "job_reconcile_payment_001"
+      ],
+      "subscriber_effects": [
+        "subscriber_membership_projection"
+      ],
+      "clocks": [
+        "zone_failover_started_at",
+        "regional_restore_started_at"
+      ]
+    }
+  }
+}
